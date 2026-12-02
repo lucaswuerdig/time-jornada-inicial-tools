@@ -10,10 +10,11 @@ A ideia é ter um lugar único, versionado e revisável, para que o que uma pess
 | --- | --- | --- |
 | **Agent** | Um subagente com papel, instruções e ferramentas próprias. | Tarefas delegáveis com escopo fechado, como revisar um PR, investigar um bug ou escrever testes. |
 | **Skill** | Um conjunto de instruções (e arquivos de apoio) que o Claude carrega quando a tarefa pede. | Procedimentos repetíveis do time, como passos de deploy, checklist de revisão ou padrões de um projeto. |
+| **MCP** | Um servidor que dá ao Claude acesso a um sistema, como banco ou logs. | Quando uma skill precisa de dados que o Claude não alcança sozinho. |
 
 ## Estrutura
 
-Os arquivos ficam em `.claude/`, no mesmo formato que o Claude Code lê. Assim, ao abrir o Claude Code dentro deste repositório, tudo já está disponível sem configuração.
+Os arquivos ficam em `.claude/`, no mesmo formato que o Claude Code lê. Assim, ao abrir o Claude Code dentro deste repositório, os agents e as skills já estão disponíveis sem configuração. Os MCPs de sustentação são a exceção: precisam do `/setup` e de credenciais de cada pessoa (veja [Setup](#setup)).
 
 ```
 .
@@ -46,13 +47,30 @@ Os arquivos ficam em `.claude/`, no mesmo formato que o Claude Code lê. Assim, 
         ├── setup/
         │   ├── SKILL.md
         │   ├── checar.sh
+        │   ├── mcps.py
         │   ├── orquestracao.py
         │   └── orquestracao/
+        ├── sustentacao-appstore/
+        │   ├── SKILL.md
+        │   └── references/
         └── tlc-spec-lean/
             ├── SKILL.md
             ├── references/
             └── scripts/
+mcp/
+├── README.md
+├── protecao.py
+├── testes.py
+├── testes_elastic_chatwoot.py
+├── chatwoot/
+│   └── server.py
+├── dbeaver-db/
+│   └── server.py
+└── elasticsearch/
+    └── server.py
 ```
+
+A pasta `mcp/` guarda os servidores MCP que as skills usam. O `/setup` instala esses servidores na pasta pessoal. Os detalhes estão em [mcp/README.md](mcp/README.md).
 
 O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvolvimento.md).
 
@@ -68,7 +86,11 @@ O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvo
 | [revisor-de-codigo](.claude/agents/revisor-de-codigo.md) | Agent | Revisa as alterações locais ou de uma branch em busca de bugs, riscos e pontos de melhoria. |
 | [descricao-de-pr](.claude/skills/descricao-de-pr/SKILL.md) | Skill | Escreve a descrição de um pull request a partir das alterações da branch atual. |
 | [gerar-prd](.claude/skills/gerar-prd/SKILL.md) | Skill | Gera o PRD de uma tarefa do Jira já refinada, de qualquer tipo: ajusta o tamanho do documento ao tipo da tarefa, tira as dúvidas, escreve o documento e, depois do aceite, grava como comentário na tarefa e move para "PRD em revisão". Precisa do MCP do Jira configurado. Uso: `/gerar-prd ABC-123` ou `/gerar-prd <link da tarefa>`. |
-| [setup](.claude/skills/setup/SKILL.md) | Skill | Prepara a máquina: copia os agents e as skills para a pasta pessoal do Claude Code, configura o MCP do Jira e oferece o kit de orquestração. Só funciona dentro deste repositório. |
+| [setup](.claude/skills/setup/SKILL.md) | Skill | Prepara a máquina: copia os agents e as skills para a pasta pessoal do Claude Code, configura o MCP do Jira e oferece os MCPs de sustentação e o kit de orquestração. Só funciona dentro deste repositório. |
+| [sustentacao-appstore](.claude/skills/sustentacao-appstore/SKILL.md) | Skill | Atende um caso de sustentação da AppStore a partir de um link do Chatwoot (Hubmax ou AppStore) ou de uma task do Jira. Nomeia a sessão, investiga no banco e nos logs mostrando cada consulta, cruza com a documentação pública e o Confluence, entrega o diagnóstico e a resposta para o parceiro ou o atendente, sem dado sensível nem detalhe interno, e propõe atualização da documentação quando o caso ensina algo novo. Precisa dos MCPs `dbeaver-db`, `elasticsearch`, Jira e Chatwoot. Uso: `/sustentacao-appstore <link>`. |
+| [dbeaver-db](mcp/dbeaver-db/server.py) | MCP | Consulta, só leitura, os bancos do DBeaver da pessoa, com timeout, `EXPLAIN` que recusa varredura de tabela grande em produção e máscara de dados pessoais e segredos. |
+| [elasticsearch](mcp/elasticsearch/server.py) | MCP | Busca nos logs, só leitura, com janela de tempo obrigatória, timeout, lista fechada de consultas e a mesma máscara. |
+| [chatwoot-hubmax e chatwoot-appstore](mcp/chatwoot/server.py) | MCP | Leem as conversas do Chatwoot do Hubmax e da AppStore, só leitura, com o token de acesso de quem usa. |
 | [desenvolver-tarefa](.claude/skills/desenvolver-tarefa/SKILL.md) | Skill | Desenvolve uma tarefa do Jira pelo fluxo spec-driven: lê a tarefa e o PRD, prepara o repositório do projeto e conduz o plano, a implementação em fatias e a revisão independente com o `tlc-spec-lean`, fechando com checagem de segurança, descrição do PR e a atualização do status da tarefa no Jira. Precisa do MCP do Jira configurado. Uso: `/desenvolver-tarefa ABC-123`, no repositório do projeto. |
 | [tlc-spec-lean](.claude/skills/tlc-spec-lean/SKILL.md) | Skill | Framework de desenvolvimento spec-driven em três fases: um plano aprovado por uma pessoa, a construção em fatias com um commit cada e uma revisão por um subagente que não escreveu o código. Traz scripts em Python 3 que conferem o plano e a mensagem de commit. De terceiros, em inglês. |
 | [revisar-pr](.claude/skills/revisar-pr/SKILL.md) | Skill | Revisa o PR de outra pessoa e entrega um relatório classificado em Blocking, High, Medium e Suggestions, com a regra de quando aprovar e o comentário pronto para o PR. |
@@ -139,9 +161,10 @@ Abra o Claude Code na raiz do repositório e rode `/setup`. A skill verifica o q
 
 - copia os agents e as skills para `~/.claude`, para valerem em todos os seus projetos;
 - oferece o [kit de orquestração](#kit-de-orquestração), que é opcional;
-- configura o MCP oficial da Atlassian, se você ainda não tiver nenhum MCP de Jira. Skills que leem ou gravam no Jira dependem dele.
+- configura o MCP oficial da Atlassian, se você ainda não tiver nenhum MCP de Jira. Skills que leem ou gravam no Jira dependem dele;
+- oferece os [MCPs de sustentação](mcp/README.md) (`dbeaver-db`, `elasticsearch`, `chatwoot-hubmax` e `chatwoot-appstore`), que a skill `sustentacao-appstore` usa. Eles não funcionam só com o clone do repositório: dependem do `/setup` e de credenciais suas, em arquivos `.env` na sua pasta pessoal (`~/.es-mcp.env`, `~/.chatwoot-hubmax-mcp.env` e `~/.chatwoot-appstore-mcp.env`) que você mesmo preenche. O Claude abre cada arquivo no seu editor, espera você avisar que salvou, testa o MCP com uma leitura real e só dá o setup por concluído quando cada um responde ou fica marcado como pendência. O `dbeaver-db` ainda precisa do uv e de um DBeaver com conexões configuradas.
 
-O login no Jira é feito por você no navegador, com a sua conta Atlassian. O setup não pede token nem senha.
+O login no Jira é feito por você no navegador, com a sua conta Atlassian. O setup não pede token nem senha, nem lê os arquivos de credenciais dos MCPs de sustentação.
 
 Rode `/setup` de novo depois de um `git pull` para atualizar as cópias. Se você alterou alguma delas, a skill mostra a diferença e pergunta antes de substituir.
 

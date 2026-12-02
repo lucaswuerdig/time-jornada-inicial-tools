@@ -102,5 +102,5 @@ Merge não é deploy. A tarefa só vai para "Concluído" quando a mudança está
 ## Para começar
 
 1. Clone este repositório e abra o Claude Code na raiz dele.
-2. Rode `/setup`. Ele copia as skills e os agents para a sua pasta pessoal, configura o MCP do Jira e oferece o kit de orquestração, que é opcional.
+2. Rode `/setup`. Ele copia as skills e os agents para a sua pasta pessoal, configura o MCP do Jira e oferece o kit de orquestração, que é opcional. Para quem faz sustentação, oferece também os MCPs de banco, logs e Chatwoot (só leitura), que precisam de credenciais suas em arquivos `.env` na sua pasta pessoal.
 3. Abra o Claude Code no repositório do projeto e rode `/desenvolver-tarefa` com a chave da tarefa.
