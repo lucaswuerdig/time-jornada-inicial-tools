@@ -22,7 +22,7 @@ A pessoa pode informar a chave (como `ABC-123`) ou colar o link; no caso do link
 
 Leia o título, a descrição, o status, os comentários, a tarefa pai ou o épico e as tarefas ligadas. Se a sessão tiver a ferramenta de informações de desenvolvimento do Jira, veja também os PRs ligados à tarefa e se estão abertos ou mesclados.
 
-Procure o PRD nos comentários. O comentário de PRD é o que começa exatamente com o cabeçalho `PRD - AAAA-MM-DD`. Se houver mais de um, vale o mais recente. Leia também os comentários feitos depois dele: são a revisão do time e podem ter mudado algum requisito.
+Procure o PRD nos comentários. O comentário de PRD é o que tem como primeira linha `PRD <CHAVE>: <título>`, com ou sem o `#` na frente e com qualquer chave, ou, nas versões antigas, com o cabeçalho `PRD - AAAA-MM-DD`. Se houver mais de um, vale o mais recente. Leia também os comentários feitos depois dele: são a revisão do time e podem ter mudado algum requisito.
 
 Se a sessão não tiver ferramentas do Jira, avise que é preciso configurar o MCP do Jira (Atlassian) e pare.
 
@@ -77,9 +77,13 @@ Mudança pequena, de menos de três arquivos, mais ou menos, e sem decisão dif�
 **O ponto de partida.** O que o time já decidiu entra no plano sem ser rediscutido:
 
 - o problema, o objetivo e o escopo;
-- o que está fora de escopo, que o lean deve respeitar como limite;
-- os requisitos e os critérios de aceite. Se o PRD numera os requisitos (`R1`, `R2`...), cite o número em cada critério do plano, para o time conseguir rastrear do PRD ao código;
-- as perguntas em aberto do PRD, que viram as primeiras perguntas do plano.
+- o que está fora de escopo, que o lean deve respeitar como limite. Quando o PRD não dá o motivo de um item, o `Why` do plano é "fora do PRD <CHAVE>", sem inventar outro;
+- os requisitos e os critérios de aceite. Se o PRD numera os requisitos (`R1`, `R2`...), cite o número em cada critério do plano, para o time conseguir rastrear do PRD ao código. Os exemplos `situação → resultado` de um requisito viram os exemplos do critério, e o requisito do que não pode mudar vira critério com teste de regressão. Requisito marcado `(removido: ...)` não entra;
+- as perguntas em aberto do PRD (`P1`, `P2`...), que viram as primeiras perguntas do plano. Pergunta com `Bloqueia:` é `blocks`; pergunta sem `Bloqueia:` só detalha um requisito confirmado e entra como `open`, sem travar o plano. Requisito marcado `(depende de Pn)` é proposta, não decisão: só entra no plano como critério depois que a pergunta for respondida. Se a pessoa da sessão não puder responder (o PRD aponta outra pessoa em `Quem responde:`), pare no plano e peça que ela traga a resposta de quem o PRD indica. Se ela decidir seguir sem a resposta, o requisito vai para `Out of scope` com o motivo "depende de Pn, sem resposta", citando as palavras dela, e não é construído;
+- o glossário e o rótulo "Onde acontece hoje" dentro de "Problema", que dizem como os termos da tarefa aparecem no código e por onde começar a ler;
+- as referências do PRD: abra os links. Tela ou protótipo marcado como **obrigatório**, ou sem marca, vai para o `request.md` e para `captures/` como fonte do resultado. O marcado como **inspiração** só vira `non-binding` depois que a pessoa da sessão confirmar, porque o lean exige as palavras dela: grave `non-binding - user: "<palavras>"` e cite a linha do PRD. Se um link não abrir, peça os arquivos como pergunta `blocks`.
+
+Se o PRD tem a seção "O que mudou desde a versão anterior" e já existe um plano em `.specs/` para esta tarefa, confira cada mudança contra o plano antes de seguir: um requisito alterado pode invalidar critérios já aprovados ou fatias já feitas.
 
 Não pergunte de novo o que a tarefa ou o PRD já respondem. As perguntas desta fase são as decisões de produto e as trocas que o PRD deixou de fora e que só aparecem quando se olha o código. O que dá para descobrir lendo o código, procure em vez de perguntar; e como o código será escrito é decisão do build, não pergunta para a pessoa.
 

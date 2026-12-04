@@ -92,6 +92,8 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   ├── desenvolver-tarefa/
 │   ├── explicar-mudanca/
 │   ├── gerar-prd/
+│   │   ├── SKILL.md
+│   │   └── templates/
 │   ├── refinar-tarefa/
 │   ├── revisar-pr/
 │   ├── security-check/
