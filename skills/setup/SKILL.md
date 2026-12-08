@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Prepara a máquina de quem instalou o plugin jornada. Remove as cópias antigas dos agents e das skills que o setup de antes do plugin deixava na pasta pessoal, configura o MCP do Jira e oferece o kit de orquestração, que é opcional. Rode com /jornada:setup depois de instalar ou atualizar o plugin.
+description: Prepara a máquina de quem instalou o plugin jornada. Remove as cópias antigas dos agents e das skills que o setup de antes do plugin deixava na pasta pessoal, configura o MCP do Jira, orienta a conectar as fontes da investigação de sustentação (Kibana e banco de dados), que é opcional, e oferece o kit de orquestração, também opcional. Rode com /jornada:setup depois de instalar ou atualizar o plugin.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Quem roda esta skill pode ser de produto ou de projetos e não ter familiaridade com terminal. Explique cada passo em linguagem simples, diga o que vai mudar na máquina antes de mudar e não peça para a pessoa rodar comandos que você mesmo consegue rodar.
 
-Os agents e as skills chegam pelo plugin e se atualizam com ele: o setup não copia mais nada para a pasta pessoal. Ele cuida do que o plugin não consegue fazer sozinho: limpar as cópias antigas, configurar o MCP do Jira e instalar o kit de orquestração. Pode ser rodado quantas vezes for preciso, e vale rodar de novo depois de atualizar o plugin, para atualizar o kit.
+Os agents e as skills chegam pelo plugin e se atualizam com ele: o setup não copia mais nada para a pasta pessoal. Ele cuida do que o plugin não consegue fazer sozinho: limpar as cópias antigas, configurar o MCP do Jira, conectar o Kibana e o banco para a `/jornada:investigar-sus` e instalar o kit de orquestração. Pode ser rodado quantas vezes for preciso, e vale rodar de novo depois de atualizar o plugin, para atualizar o kit.
 
 Nos comandos abaixo, `${CLAUDE_PLUGIN_ROOT}` é a pasta em que o plugin está instalado.
 
@@ -38,6 +38,11 @@ Cada linha da saída é um item:
 | `mcp faltando` | Não há MCP de Jira. |
 | `mcp erro` | Não foi possível listar os servidores MCP. O resto da linha traz o erro. |
 | `mcp sem-cli` | O comando `claude` não existe no terminal, então não dá para verificar nem configurar por aqui. |
+| `docker ok`, `docker parado` ou `docker faltando` | O Docker, que roda o MCP do Elasticsearch, está rodando, instalado mas parado, ou não instalado. |
+| `es-env ok`, `es-env incompleto` ou `es-env faltando` | O arquivo `~/.es-mcp.env` tem `ES_URL` e uma credencial completa (`ES_API_KEY`, ou `ES_USERNAME` com `ES_PASSWORD`) preenchidos, existe mas falta alguma, ou não existe. Com `permissao-aberta` no fim, outros usuários da máquina conseguem ler o arquivo (a permissão não é `600` nem `400`). |
+| `es-mcp configurado` ou `es-mcp faltando` | Há um MCP de Elasticsearch ou Kibana visível nesta pasta. A linha não traz a configuração, que pode conter a API key. `faltando` também aparece quando ele foi configurado só para outro projeto. A linha não aparece com `mcp erro` ou `mcp sem-cli`. |
+| `mysql ok <n>`, `mysql sem-editor 0` ou `mysql faltando 0` | O `mysql-client` está instalado, com `<n>` login-paths criados; há um `mysql` sem o `mysql_config_editor` (ex. o cliente do MariaDB), que não guarda login-path; ou não há cliente. |
+| `psql ok <n>` ou `psql faltando` | O `psql` está instalado; `<n>` é o número de serviços em `~/.pg_service.conf`. O fim da linha diz se o `~/.pgpass` existe com a permissão certa (`pgpass-ok`), não existe ou está aberto. |
 
 Agents e skills que não aparecem na saída não têm cópia antiga: o plugin já os entrega e não há nada a fazer.
 
@@ -49,7 +54,7 @@ A pasta pessoal é a que estiver em `CLAUDE_CONFIG_DIR` ou, se a variável não 
 
 Mostre uma tabela curta com o que já está pronto e o que será feito.
 
-Não há nada a fazer quando não há nenhuma `copia-antiga` nem `skill aposentada` e o MCP é `oficial` conectado, `outro` conectado ou `sem-cli`. Nesse caso, diga isso e pule para o passo 6, que oferece o kit de orquestração. No `sem-cli`, o resumo do passo 7 precisa dizer que o MCP não foi verificado.
+Não há nada a fazer quando não há nenhuma `copia-antiga` nem `skill aposentada` e o MCP é `oficial` conectado, `outro` conectado ou `sem-cli`. Nesse caso, diga isso e pule para o passo 6. No `sem-cli`, o resumo do passo 8 precisa dizer que o MCP não foi verificado. As linhas das fontes de investigação (`docker`, `es-env`, `es-mcp`, `mysql`, `psql`) não entram nessa conta: são tratadas no passo 6, só para quem vai investigar sustentação.
 
 Nos outros casos, só siga depois que a pessoa aceitar. O setup apaga e grava na pasta pessoal dela, e ela precisa saber disso antes.
 
@@ -86,7 +91,107 @@ Esses três passos valem para quem tem o comando `claude`. No caso `sem-cli`, o 
 
 Um servidor recém-adicionado só aparece em uma sessão nova. Avise que é preciso fechar e abrir o Claude Code depois do setup.
 
-### 6. Ofereça o kit de orquestração
+### 6. Conecte as fontes da investigação de sustentação
+
+A `/jornada:investigar-sus` cruza o card do Jira com a wiki, o Confluence, os logs do Kibana, o banco de dados e o código. O Jira e o Confluence vêm do passo 5. Este passo conecta os logs e o banco, e é opcional: pergunte se a pessoa atende sustentação ou investiga problemas em produção. Se não, diga em uma frase que ele existe e siga para o passo 7.
+
+Mostre o que já está pronto pelas linhas do passo 2 e pergunte por quais fontes ela quer seguir. Tudo aqui envolve credenciais pessoais. Você prepara os arquivos e os comandos; a senha e a API key a pessoa digita ou cola sozinha, fora da conversa. Nunca peça, leia nem mostre esses valores, e não rode `cat` nem `grep` que imprima o conteúdo dos arquivos.
+
+Quando faltar um programa (Docker, `mysql-client`, `libpq`), mostre o comando de instalação e deixe que a pessoa rode, com `!` na frente para rodar nesta sessão. O setup não instala programas. Comando que pede senha é diferente: a pessoa roda num terminal separado, fora do Claude Code, para a senha não passar pela sessão.
+
+#### Logs: MCP do Elasticsearch (Kibana)
+
+O MCP oficial da Elastic roda num contêiner Docker e lê o endereço e a credencial de `~/.es-mcp.env`. O cluster é o de observabilidade de produção, o mesmo que o time já usa no Kibana, e é compartilhado com outros times.
+
+1. **Docker.** Com `docker faltando`, oriente a instalar o Docker Desktop (`brew install --cask docker`) ou o OrbStack (`brew install --cask orbstack`). Com `docker parado`, peça para abrir o app. O Docker precisa estar rodando antes de registrar o MCP e em toda sessão que for usá-lo.
+2. **Endpoint.** É o host do Kibana com `.kb.` trocado por `.es.` no domínio, na porta 443. O endereço do cluster está na wiki do time (busque por `Kibana`); se a pessoa não tiver a wiki, peça o endereço do Kibana que ela usa, ou que ela pergunte a alguém do time. Monte o endpoint e **confirme com ela** antes de configurar. Endereços internos não ficam escritos neste repositório, que é público.
+3. **Credencial.** O padrão é uma **API key somente leitura**, criada pela própria pessoa. Nunca peça o valor: diga só quais variáveis ela vai preencher.
+   - **API key (padrão):** no Kibana, **Stack Management → Security → API keys → Create API key**, do tipo **User API key**, com nome como `mcp-claude-<nome>`, uma expiração (ex. 90 dias) e, em **Control security privileges**, só leitura:
+
+     ```json
+     {
+       "leitura-logs": {
+         "cluster": ["monitor"],
+         "indices": [{ "names": ["*", "-.kibana*"], "privileges": ["read", "view_index_metadata"] }]
+       }
+     }
+     ```
+
+     Copiar o valor **Encoded**, que só aparece uma vez. A chave nunca tem mais acesso do que a própria pessoa: com essas restrições, ela não escreve no cluster mesmo que o login da pessoa escreva.
+   - **Usuário e senha (alternativa):** só quando a pessoa não tiver privilégio para criar API keys. Um login pessoal pode ter mais permissões do que leitura, então a leitura passa a depender das regras da skill: explique isso à pessoa e sugira pedir o privilégio de criar API keys.
+4. **Arquivo.** Fica fora de qualquer repositório e da configuração do Claude Code. Com `es-env faltando`, crie com as variáveis vazias da opção escolhida e feche a permissão:
+
+   ```bash
+   # API key (padrão)
+   [ -e ~/.es-mcp.env ] || printf 'ES_URL=\nES_API_KEY=\n' > ~/.es-mcp.env
+   # ou usuário e senha
+   [ -e ~/.es-mcp.env ] || printf 'ES_URL=\nES_USERNAME=\nES_PASSWORD=\n' > ~/.es-mcp.env
+   chmod 600 ~/.es-mcp.env
+   ```
+
+   Peça para a pessoa abrir o arquivo no editor dela, fora do Claude Code, e preencher `ES_URL` com o endpoint confirmado e a credencial nas outras variáveis, sem aspas e sem espaço. Com `permissao-aberta`, rode só o `chmod 600`. Depois, rode o `checar.sh` de novo e confira que a linha virou `es-env ok`.
+5. **Registro.** Com `es-mcp faltando`, registre o servidor no escopo **local**, que vale só para o projeto aberto e fica fora do repositório. Rode a partir do repositório em que a pessoa investiga:
+
+   ```bash
+   claude mcp add elasticsearch -s local -- docker run -i --rm --env-file "$HOME/.es-mcp.env" docker.elastic.co/mcp/elasticsearch:0.4.6 stdio
+   ```
+
+   O escopo local evita carregar o acesso ao cluster de produção em todo projeto. Quem investiga em vários repositórios pode repetir o comando em cada um, ou usar `-s user` se preferir, sabendo que o servidor passa a subir em todas as sessões.
+6. **Reiniciar.** O Claude Code só conecta o MCP quando a sessão começa. Depois de registrar, é preciso **fechar e abrir** a sessão: pedir para reconectar na mesma sessão não resolve.
+7. **Teste,** na sessão nova: `/mcp` mostra o `elasticsearch` conectado. As ferramentas chegam adiadas: carregue com `ToolSearch` (`select:mcp__elasticsearch__search`) e faça uma busca pequena, com `size: 0` e janela de 15 minutos, num índice que a wiki indique. `list_indices` e `get_shards` podem dar 403 por falta do privilégio de cluster `monitor`: não é falha.
+
+As regras de uso do cluster (só leitura, janela curta, nunca tocar em `.kibana*`) estão na skill `investigar-sus` e valem para qualquer consulta feita por esse MCP.
+
+#### Banco: MySQL
+
+1. **Cliente.** Com `mysql faltando`, oriente `brew install mysql-client`. O Homebrew não coloca no `PATH`; a skill acha o cliente em `/opt/homebrew/opt/mysql-client/bin` ou `/usr/local/opt/mysql-client/bin`.
+2. **Usuário.** Use um usuário **somente leitura**, pedido ao time de dados ou de infraestrutura. Nunca o usuário da aplicação nem um com escrita.
+3. **Login-path.** Guarda host, usuário e senha cifrados em `~/.mylogin.cnf`, e a senha nunca aparece na linha de comando. Pergunte o nome (ex. `<sistema>_prod`), o host, a porta e o usuário, que não são segredo, e monte o comando para a pessoa rodar **num terminal separado**, fora do Claude Code. O `-p` faz o cliente pedir a senha nesse terminal, e ela não passa pela sessão:
+
+   ```
+   /opt/homebrew/opt/mysql-client/bin/mysql_config_editor set --login-path=<nome> --host=<host> --port=<porta> --user=<usuario> -p
+   ```
+
+   Ajuste o caminho para `/usr/local/opt/...` em Mac Intel. Um login-path por banco e ambiente.
+4. **Teste,** em modo somente leitura:
+
+   ```bash
+   /opt/homebrew/opt/mysql-client/bin/mysql --login-path=<nome> --init-command="SET SESSION TRANSACTION READ ONLY" -e "SELECT 1"
+   ```
+
+Banco que só se alcança por túnel SSH ou VPN: a conexão precisa estar aberta antes; aponte o login-path para o endereço local do túnel.
+
+#### Banco: PostgreSQL
+
+1. **Cliente.** Com `psql faltando`, oriente `brew install libpq` (só o cliente). Como o `mysql-client`, ele fica fora do `PATH`, em `/opt/homebrew/opt/libpq/bin` ou `/usr/local/opt/libpq/bin`.
+2. **Usuário.** Também **somente leitura**.
+3. **Serviço.** Em `~/.pg_service.conf`, um bloco por banco e ambiente, sem senha. Pergunte nome, host, porta, banco e usuário e acrescente ao arquivo, sem apagar o que já existe. A última linha faz toda sessão abrir em modo somente leitura:
+
+   ```ini
+   [<nome>]
+   host=<host>
+   port=5432
+   dbname=<banco>
+   user=<usuario>
+   sslmode=require
+   options=-c default_transaction_read_only=on
+   ```
+
+4. **Senha.** Fica em `~/.pgpass`, uma linha por banco: `<host>:<porta>:<banco>:<usuario>:<senha>`. Crie o arquivo vazio com permissão fechada, sem a senha, e peça para a pessoa abrir no editor dela, fora do Claude Code, e escrever a linha:
+
+   ```bash
+   touch ~/.pgpass && chmod 600 ~/.pgpass
+   ```
+
+   Sem o `chmod 600`, o `psql` ignora o arquivo. Com `pgpass-permissao-aberta`, rode só o `chmod`.
+5. **Teste:** `psql "service=<nome>" -c "SELECT 1"`, com o caminho completo do `psql` se ele estiver fora do `PATH`.
+
+#### Wiki e outras fontes
+
+- **Wiki do time.** A skill procura um clone do `wiki-llm` na pasta pessoal e oferece clonar quando não acha. Quem quiser deixar pronto pode clonar em `~/projects/wiki-llm`. O endereço está com o time e não fica neste repositório. Precisa de acesso ao GitLab da empresa.
+- **Outras fontes.** A skill usa qualquer outro MCP de leitura que a pessoa configurar (Slack, Sentry, Grafana, GitLab, um MCP de banco). O setup não configura esses.
+
+### 7. Ofereça o kit de orquestração
 
 O kit é opcional e é para quem desenvolve. Não ofereça a quem só vai refinar tarefas ou gerar PRD: para essa pessoa, diga em uma frase que ele existe e siga para o resumo.
 
@@ -126,12 +231,13 @@ Leia a saída e repasse o que importa:
 
 Não edite o `settings.json` à mão para completar o que o script não fez. Para desfazer a instalação, o comando é `python3 "${CLAUDE_PLUGIN_ROOT}/skills/setup/orquestracao.py" remover`.
 
-### 7. Diga como ficou
+### 8. Diga como ficou
 
 Feche com um resumo curto:
 
 - quais cópias antigas foram apagadas e quais a pessoa preferiu manter;
 - como ficou o MCP do Jira;
+- quais fontes da investigação ficaram prontas (Docker, `~/.es-mcp.env`, MCP do Elasticsearch, login-paths do MySQL, serviços do PostgreSQL) e quais ficaram para depois;
 - se o kit de orquestração foi instalado, recusado ou não oferecido e, quando instalado, onde está a cópia do `settings.json` e como desfazer;
 - o que ainda depende dela, como o login no navegador, um MCP com falha ou reabrir o Claude Code;
 - um exemplo de uso para testar, escolhido entre as skills que ficaram instaladas.
@@ -140,6 +246,6 @@ Se algum passo falhou, mostre o erro e diga o que não foi feito. Não descreva 
 
 ## Regras
 
-- **Nada fora do combinado.** O setup só apaga cópias antigas em `agents/` e `skills/` da pasta pessoal e mexe na configuração de MCP do Claude Code. Não instala programas e não mexe nos arquivos do plugin. O `settings.json`, `rules/` e `hooks/` só são alterados pelo script do kit de orquestração, no passo 6, com aceite próprio. O script deixa uma cópia do `settings.json` ao lado do original, e os hooks, quando rodam, guardam um marcador por sessão em `state/`.
+- **Nada fora do combinado.** O setup só apaga cópias antigas em `agents/` e `skills/` da pasta pessoal e mexe na configuração de MCP do Claude Code. Não instala programas e não mexe nos arquivos do plugin. No passo 6, com o aceite da pessoa, também cria `~/.es-mcp.env` e `~/.pgpass` vazios com permissão `600`, acrescenta blocos ao `~/.pg_service.conf` e registra o MCP `elasticsearch` no escopo local do projeto. O `settings.json`, `rules/` e `hooks/` só são alterados pelo script do kit de orquestração, no passo 7, com aceite próprio. O script deixa uma cópia do `settings.json` ao lado do original, e os hooks, quando rodam, guardam um marcador por sessão em `state/`.
 - **Nunca apague nem substitua sem mostrar.** Arquivo diferente só é apagado ou trocado depois de a pessoa ver a diferença e aceitar.
-- **Sem credenciais.** Não peça, não leia e não grave token, senha ou e-mail de ninguém. Não rode comandos que imprimam a configuração dos servidores MCP, como `claude mcp get`, porque ela pode conter tokens.
+- **Sem credenciais.** Não peça, não leia e não grave token, senha, API key ou e-mail de ninguém. Do `~/.es-mcp.env`, do `~/.pgpass` e do `~/.mylogin.cnf`, só o `checar.sh` olha, e só para saber se estão preenchidos. Os valores a pessoa digita ou cola sozinha, no editor ou no prompt do terminal. Não rode comandos que imprimam a configuração dos servidores MCP, como `claude mcp get`, porque ela pode conter tokens.

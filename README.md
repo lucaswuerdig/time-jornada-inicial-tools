@@ -28,7 +28,7 @@ A partir da versão 2.1.275 do Claude Code, dá para fazer as duas coisas em um 
 /plugin install jornada --marketplace lucaswuerdig/time-jornada-inicial-tools
 ```
 
-Depois, rode `/jornada:setup`. Ele configura o MCP do Jira, oferece o [kit de orquestração](#kit-de-orquestração) e apaga as cópias que o setup antigo deixava em `~/.claude`, que duplicariam o plugin. Veja [Setup](#setup).
+Depois, rode `/jornada:setup`. Ele configura o MCP do Jira, orienta a conectar o Kibana e o banco para a `investigar-sus`, oferece o [kit de orquestração](#kit-de-orquestração) e apaga as cópias que o setup antigo deixava em `~/.claude`, que duplicariam o plugin. Veja [Setup](#setup).
 
 As skills e os agents do plugin levam o prefixo `jornada:`. A skill `descricao-de-pr` é chamada com `/jornada:descricao-de-pr`, e o agent `revisor` aparece como `jornada:revisor`.
 
@@ -94,6 +94,9 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   ├── gerar-prd/
 │   │   ├── SKILL.md
 │   │   └── templates/
+│   ├── investigar-sus/
+│   │   ├── SKILL.md
+│   │   └── referencias/
 │   ├── refinar-tarefa/
 │   ├── revisar-pr/
 │   ├── security-check/
@@ -124,8 +127,9 @@ O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvo
 | [revisor-de-codigo](agents/revisor-de-codigo.md) | Agent | Revisa as alterações locais ou de uma branch em busca de bugs, riscos e pontos de melhoria. |
 | [descricao-de-pr](skills/descricao-de-pr/SKILL.md) | Skill | Escreve a descrição de um pull request a partir das alterações da branch atual. |
 | [gerar-prd](skills/gerar-prd/SKILL.md) | Skill | Gera o PRD de uma tarefa do Jira já refinada, de qualquer tipo: ajusta o tamanho do documento ao tipo da tarefa, tira as dúvidas, escreve o documento e, depois do aceite, grava como comentário na tarefa e move para "PRD em revisão". Precisa do MCP do Jira configurado. Uso: `/jornada:gerar-prd ABC-123` ou `/jornada:gerar-prd <link da tarefa>`. |
-| [setup](skills/setup/SKILL.md) | Skill | Prepara a máquina depois de instalar o plugin: apaga as cópias antigas dos agents e das skills, configura o MCP do Jira e oferece o kit de orquestração. Uso: `/jornada:setup`. |
+| [setup](skills/setup/SKILL.md) | Skill | Prepara a máquina depois de instalar o plugin: apaga as cópias antigas dos agents e das skills, configura o MCP do Jira, orienta a conectar o Kibana e o banco para a `investigar-sus` e oferece o kit de orquestração. Uso: `/jornada:setup`. |
 | [desenvolver-tarefa](skills/desenvolver-tarefa/SKILL.md) | Skill | Desenvolve uma tarefa do Jira pelo fluxo spec-driven: lê a tarefa e o PRD, prepara o repositório do projeto e conduz o plano, a implementação em fatias e a revisão independente com o `tlc-spec-lean`, fechando com checagem de segurança, descrição do PR e a atualização do status da tarefa no Jira. Precisa do MCP do Jira configurado. Uso: `/jornada:desenvolver-tarefa ABC-123`, no repositório do projeto. |
+| [investigar-sus](skills/investigar-sus/SKILL.md) | Skill | Investiga um card de sustentação, incidente ou bug de produção de qualquer contexto e entrega um diagnóstico com linha do tempo, causa provável com evidência e caminhos de solução, sem corrigir nada. Cruza o máximo de fontes disponíveis: Jira, Confluence, a wiki do time (wiki-llm), logs do Kibana, banco MySQL ou PostgreSQL, o código dos repositórios do contexto e qualquer outro MCP configurado. No fim, sugere o que registrar na base de conhecimento. O `/jornada:setup` orienta a conectar o Kibana e o banco. Uso: `/jornada:investigar-sus SUS-1234` ou `/jornada:investigar-sus "<título>" [descrição]`. |
 | [tlc-spec-lean](skills/tlc-spec-lean/SKILL.md) | Skill | Framework de desenvolvimento spec-driven em três fases: um plano aprovado por uma pessoa, a construção em fatias com um commit cada e uma revisão por um subagente que não escreveu o código. Traz scripts em Python 3 que conferem o plano e a mensagem de commit. De terceiros, em inglês. |
 | [revisar-pr](skills/revisar-pr/SKILL.md) | Skill | Revisa o PR de outra pessoa e entrega um relatório classificado em Blocking, High, Medium e Suggestions, com a regra de quando aprovar e o comentário pronto para o PR. |
 | [security-check](skills/security-check/SKILL.md) | Skill | Checagem de segurança do projeto, de um caminho ou só das mudanças pendentes (`/jornada:security-check diff`): vulnerabilidades, segredos vazados, injeção e problemas de autenticação. |
@@ -193,6 +197,7 @@ Com o plugin instalado, rode `/jornada:setup` em qualquer pasta. A skill verific
 
 - apaga as cópias dos agents e das skills que o setup de antes do plugin deixava em `~/.claude`. Se alguma cópia for diferente da do plugin, a skill mostra a diferença e pergunta;
 - configura o MCP oficial da Atlassian, se você ainda não tiver nenhum MCP de Jira. Skills que leem ou gravam no Jira dependem dele;
+- se você atende sustentação, orienta a conectar as fontes da `investigar-sus`: o MCP do Elasticsearch (explica como criar uma API key somente leitura no Kibana, ou usar usuário e senha quando não der, cria o `~/.es-mcp.env` e registra o MCP no projeto) e o acesso de leitura ao banco, com login-path do `mysql-client` ou serviço do `psql`. Senhas e chaves você mesmo digita, fora da conversa;
 - oferece o [kit de orquestração](#kit-de-orquestração), que é opcional.
 
 O login no Jira é feito por você no navegador, com a sua conta Atlassian. O setup não pede token nem senha.
