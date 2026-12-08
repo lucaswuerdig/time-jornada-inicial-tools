@@ -240,6 +240,7 @@ Feche com um resumo curto:
 - quais fontes da investigação ficaram prontas (Docker, `~/.es-mcp.env`, MCP do Elasticsearch, login-paths do MySQL, serviços do PostgreSQL) e quais ficaram para depois;
 - se o kit de orquestração foi instalado, recusado ou não oferecido e, quando instalado, onde está a cópia do `settings.json` e como desfazer;
 - o que ainda depende dela, como o login no navegador, um MCP com falha ou reabrir o Claude Code;
+- para quem desenvolve, que o Kibana, a réplica do banco por MCP, o GitLab, o Slack e os sandboxes se configuram à parte, com `/jornada:configurar-acessos`, que aproveita o `elasticsearch` e o `~/.es-mcp.env` deste setup;
 - um exemplo de uso para testar, escolhido entre as skills que ficaram instaladas.
 
 Se algum passo falhou, mostre o erro e diga o que não foi feito. Não descreva como concluído o que não foi.

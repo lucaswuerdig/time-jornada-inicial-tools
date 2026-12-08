@@ -1,6 +1,6 @@
 {
   "name": "jornada",
-  "description": "Skills e agents do time Jornada Inicial: refinamento e PRD de tarefas do Jira, desenvolvimento spec-driven, revisão de PR, checagem de segurança e o kit de orquestração de subagentes.",
+  "description": "Skills e agents do time Jornada Inicial: refinamento e PRD de tarefas do Jira, desenvolvimento spec-driven, revisão de PR, checagem de segurança, o kit de orquestração de subagentes e a configuração dos acessos de quem desenvolve (logs de produção, réplica do banco, GitLab, Slack e sandboxes).",
   "author": { "name": "Time Jornada Inicial" },
   "repository": "https://github.com/lucaswuerdig/time-jornada-inicial-tools"
 }

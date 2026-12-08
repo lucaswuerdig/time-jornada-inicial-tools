@@ -85,7 +85,18 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   ├── revisor.md
 │   └── varredor.md
 ├── skills/
+│   ├── acessar-sandbox/
 │   ├── coding-guidelines/
+│   ├── configurar-acessos/
+│   │   ├── SKILL.md
+│   │   ├── chave_elastic.py   grava e confere o endereço e a API key do Elastic
+│   │   ├── checar.sh          o que falta na máquina, só lê
+│   │   ├── lancadores.py      copia os lançadores para a pasta fixa que os servidores usam
+│   │   ├── mcp/               lançadores dos servidores MCP, com versão fixa
+│   │   ├── modelos/           endereços e credenciais em branco
+│   │   └── referencias/       passo a passo de cada acesso e de como copiar os endereços da wiki
+│   ├── consultar-banco/
+│   ├── consultar-logs/
 │   ├── descricao-de-pr/
 │   │   ├── SKILL.md
 │   │   └── templates/
@@ -97,6 +108,7 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   ├── investigar-sus/
 │   │   ├── SKILL.md
 │   │   └── referencias/
+│   ├── ler-slack/
 │   ├── refinar-tarefa/
 │   ├── revisar-pr/
 │   ├── security-check/
@@ -105,15 +117,17 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   │   ├── checar.sh
 │   │   ├── orquestracao.py
 │   │   └── orquestracao/
-│   └── tlc-spec-lean/
-│       ├── SKILL.md
-│       ├── references/
-│       └── scripts/
+│   ├── tlc-spec-lean/
+│   │   ├── SKILL.md
+│   │   ├── references/
+│   │   └── scripts/
+│   └── usar-gitlab/
 └── docs/
+    ├── acessos.md
     └── fluxo-de-desenvolvimento.md
 ```
 
-O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvolvimento.md).
+O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvolvimento.md), e o dos acessos em [docs/acessos.md](docs/acessos.md).
 
 - Cada agent é um arquivo `.md` em `agents/`.
 - Cada skill é uma pasta em `skills/` com um `SKILL.md` dentro, mais os arquivos de apoio que ela precisar.
@@ -138,6 +152,12 @@ O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvo
 | [pesquisador](agents/pesquisador.md) | Agent | Pesquisa em código e documentação, no Sonnet: onde algo mora, como um fluxo funciona, onde algo é usado. Só lê. |
 | [executor](agents/executor.md) | Agent | Implementa uma mudança já delimitada, no Sonnet: código, testes, correção de bug com reprodução conhecida. |
 | [revisor](agents/revisor.md) | Agent | Revisa um diff ou um conjunto de arquivos contra os critérios que recebe, no Sonnet. Só lê. É o revisor independente do kit de orquestração. |
+| [configurar-acessos](skills/configurar-acessos/SKILL.md) | Skill | Configura, confere e testa os acessos de quem desenvolve: logs de produção (Elasticsearch e Kibana), réplica de leitura do MySQL, GitLab, Slack, Shopify Dev e SSH dos sandboxes. Cada pessoa usa a própria credencial, que o Claude nunca vê, e a skill aplica as travas de só leitura. Os endereços vêm da wiki do time, e não deste repositório, que é público. Divide o `elasticsearch` e o `~/.es-mcp.env` com o `/jornada:setup`. Uso: `/jornada:configurar-acessos` ou `/jornada:configurar-acessos <acesso>`. Guia em [docs/acessos.md](docs/acessos.md). |
+| [consultar-logs](skills/consultar-logs/SKILL.md) | Skill | Regras e receitas para ler os logs de produção pelo Elastic e pelo Kibana: só leitura, janela curta, índices, formato do log e consultas prontas de saúde de deploy. Precisa do acesso configurado: `/jornada:configurar-acessos elastic`. |
+| [consultar-banco](skills/consultar-banco/SKILL.md) | Skill | Regras para consultar a réplica de leitura do MySQL de produção: limite de 40 segundos, filtro por índice, fuso horário, atraso da réplica e atalhos do schema. Precisa do acesso configurado: `/jornada:configurar-acessos mysql`. |
+| [usar-gitlab](skills/usar-gitlab/SKILL.md) | Skill | O MCP do GitLab da Plataforma, o git por HTTPS e o fluxo dos apps Shopify, que desde 30/11/2026 vivem só no GitLab. Precisa do acesso configurado: `/jornada:configurar-acessos gitlab`. |
+| [ler-slack](skills/ler-slack/SKILL.md) | Skill | Como ler canais, threads e buscas do Slack pelo conector do claude.ai, sem escrever em nome de ninguém. Precisa do conector conectado: `/jornada:configurar-acessos slack`. |
+| [acessar-sandbox](skills/acessar-sandbox/SKILL.md) | Skill | Atalhos SSH, pasta da aplicação e armadilhas (tinker, Laravel 5.2, GuardDuty) dos sandboxes do sistema. Precisa dos atalhos configurados: `/jornada:configurar-acessos sandbox`. |
 
 O `revisor-de-codigo` e a `descricao-de-pr` servem de exemplo para quem for criar os próximos.
 
@@ -203,6 +223,10 @@ Com o plugin instalado, rode `/jornada:setup` em qualquer pasta. A skill verific
 O login no Jira é feito por você no navegador, com a sua conta Atlassian. O setup não pede token nem senha.
 
 O que o setup não faz: instalar o Claude Code. Sem ele, siga antes a [documentação de instalação](https://code.claude.com/docs/pt/setup).
+
+### Acessos
+
+Quem desenvolve pode, depois de instalar o plugin, pedir ao Claude "configure meus acessos" ou rodar `/jornada:configurar-acessos`. A skill configura os logs de produção, a réplica do banco, o GitLab, o Slack, o Shopify Dev e o SSH dos sandboxes, com a credencial de cada pessoa e as travas de só leitura. Os endereços internos vêm da wiki do time: quem não tiver acesso a ela precisa pedir. Se o `/jornada:setup` já configurou o `elasticsearch`, a skill aproveita e só completa o que falta. O passo a passo e o que cada acesso exige estão em [docs/acessos.md](docs/acessos.md).
 
 ## Como contribuir
 
