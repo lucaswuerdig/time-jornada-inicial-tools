@@ -93,7 +93,7 @@ Um servidor recém-adicionado só aparece em uma sessão nova. Avise que é prec
 
 ### 6. Conecte as fontes da investigação de sustentação
 
-A `/jornada:investigar-sus` cruza o card do Jira com a wiki, o Confluence, os logs do Kibana, o banco de dados e o código. O Jira e o Confluence vêm do passo 5. Este passo conecta os logs e o banco, e é opcional: pergunte se a pessoa atende sustentação ou investiga problemas em produção. Se não, diga em uma frase que ele existe e siga para o passo 7.
+A `/jornada:investigar-sus` cruza o card do Jira com a wiki, o Confluence, os logs do Kibana, o banco de dados e o código. A `/jornada:sustentacao-appstore` usa o mesmo método e lê também as conversas do Chatwoot. O Jira e o Confluence vêm do passo 5. Este passo conecta os logs, o banco e o Chatwoot, e é opcional: pergunte se a pessoa atende sustentação ou investiga problemas em produção. Se não, diga em uma frase que ele existe e siga para o passo 7.
 
 Mostre o que já está pronto pelas linhas do passo 2 e pergunte por quais fontes ela quer seguir. Tudo aqui envolve credenciais pessoais. Você prepara os arquivos e os comandos; a senha e a API key a pessoa digita ou cola sozinha, fora da conversa. Nunca peça, leia nem mostre esses valores, e não rode `cat` nem `grep` que imprima o conteúdo dos arquivos.
 
@@ -136,11 +136,19 @@ O MCP oficial da Elastic roda num contêiner Docker e lê o endereço e a creden
    claude mcp add elasticsearch -s local -- docker run -i --rm --env-file "$HOME/.es-mcp.env" docker.elastic.co/mcp/elasticsearch:0.4.6 stdio
    ```
 
-   O escopo local evita carregar o acesso ao cluster de produção em todo projeto. Quem investiga em vários repositórios pode repetir o comando em cada um, ou usar `-s user` se preferir, sabendo que o servidor passa a subir em todas as sessões.
+   O escopo local evita carregar o acesso ao cluster de produção em todo projeto. Quem investiga em vários repositórios pode repetir o comando em cada um, ou usar `-s user` se preferir, sabendo que o servidor passa a subir em todas as sessões. Nesse caso, não instale também o `elasticsearch` do plugin (abaixo), que usa o mesmo nome no escopo user.
 6. **Reiniciar.** O Claude Code só conecta o MCP quando a sessão começa. Depois de registrar, é preciso **fechar e abrir** a sessão: pedir para reconectar na mesma sessão não resolve.
 7. **Teste,** na sessão nova: `/mcp` mostra o `elasticsearch` conectado. As ferramentas chegam adiadas: carregue com `ToolSearch` (`select:mcp__elasticsearch__search`) e faça uma busca pequena, com `size: 0` e janela de 15 minutos, num índice que a wiki indique. `list_indices` e `get_shards` podem dar 403 por falta do privilégio de cluster `monitor`: não é falha.
 
 As regras de uso do cluster (só leitura, janela curta, nunca tocar em `.kibana*`) estão na skill `investigar-sus` e valem para qualquer consulta feita por esse MCP.
+
+**Alternativa sem Docker, com travas no próprio MCP.** O plugin traz um servidor `elasticsearch` próprio, em `${CLAUDE_PLUGIN_ROOT}/mcp/elasticsearch`. Ele lê o mesmo `~/.es-mcp.env` (API key ou usuário e senha) e tem `search`, `count`, `list_indices` e `get_mappings`. Não tem ES|QL nem aceita busca no padrão `*`, então a descoberta de índice por `*` da investigar-sus não funciona nele: o índice vem da wiki ou do `list_indices` com um filtro. Em vez de depender só das regras da skill, ele recusa no código o que pode custar caro ou vazar dado:
+
+- busca sem janela de tempo, ou com janela acima de 72 horas;
+- `script`, regex e curinga no começo do termo;
+- índice `*` e os de segurança.
+
+Ele também aplica timeout e mascara dado pessoal e segredo na resposta. Precisa só do `python3`, sem Docker. Ofereça como opção a quem não quer ou não pode rodar Docker, ou quer as travas. Os dois têm o mesmo nome, então registre só um: o do Docker no escopo local, ou este no escopo user, com o instalador descrito em "MCPs com travas" abaixo.
 
 #### Banco: MySQL
 
@@ -160,6 +168,14 @@ As regras de uso do cluster (só leitura, janela curta, nunca tocar em `.kibana*
    ```
 
 Banco que só se alcança por túnel SSH ou VPN: a conexão precisa estar aberta antes; aponte o login-path para o endereço local do túnel.
+
+**Opcional: o MCP `dbeaver-db`.** O plugin traz um MCP de banco, em `${CLAUDE_PLUGIN_ROOT}/mcp/dbeaver-db`, que lê os login-paths criados acima (e as conexões do DBeaver, para quem usa). Nele as travas ficam no código:
+
+- só leitura, mesmo que o usuário do banco escreva;
+- em produção, timeout de 15 segundos e `EXPLAIN` antes, que recusa varredura de tabela grande;
+- dado pessoal e segredo mascarados na resposta, mesmo com alias ou função.
+
+O nome do login-path diz o ambiente. Com `prod` no nome, a conexão é tratada como produção. Com `hml`, `homolog`, `dev`, `develop`, `staging`, `stg`, `qa`, `test`, `sandbox` ou `local`, não. Sem nenhuma dessas palavras, também é produção. Por isso, use nomes como `<sistema>_prod` e `<sistema>_hml`. O login-path não guarda o banco padrão: sem a variável `DB_MCP_DATABASES` no registro do MCP, as consultas usam `banco.tabela`. Para definir, depois de instalar, refaça o registro com a variável (`claude mcp remove dbeaver-db -s user` e `claude mcp add -s user -e DB_MCP_DATABASES=app_prod=app,app_hml=app_hml dbeaver-db -- <o mesmo comando que o checar mostra>`). O `instalar --substituir` mantém as variáveis do registro anterior. Ofereça a quem vai consultar banco com frequência. Instale com o instalador descrito em "MCPs com travas" abaixo. Ele precisa do [uv](https://docs.astral.sh/uv/).
 
 #### Banco: PostgreSQL
 
@@ -185,6 +201,35 @@ Banco que só se alcança por túnel SSH ou VPN: a conexão precisa estar aberta
 
    Sem o `chmod 600`, o `psql` ignora o arquivo. Com `pgpass-permissao-aberta`, rode só o `chmod`.
 5. **Teste:** `psql "service=<nome>" -c "SELECT 1"`, com o caminho completo do `psql` se ele estiver fora do `PATH`.
+
+#### Chatwoot (para a sustentacao-appstore)
+
+São dois MCPs, `chatwoot-hubmax` e `chatwoot-appstore`, do mesmo servidor (`${CLAUDE_PLUGIN_ROOT}/mcp/chatwoot`). Eles só leem conversas, contatos, caixas de entrada e etiquetas. Cada um lê o próprio arquivo: `~/.chatwoot-hubmax-mcp.env` e `~/.chatwoot-appstore-mcp.env`.
+
+- `CHATWOOT_BASE_URL`: o endereço da instância, que está na wiki do time e não fica neste repositório, que é público;
+- `CHATWOOT_API_TOKEN`: o token de acesso do perfil da pessoa naquela instância (*Perfil > Token de acesso*), que dá o mesmo acesso dela;
+- `CHATWOOT_ACCOUNT_ID`: o número da conta, que aparece nos links (`/app/accounts/<conta>/...`). O modelo vem com `1`.
+
+Só ofereça a instância em que a pessoa tem usuário. Instale com o instalador abaixo.
+
+#### MCPs com travas: o instalador
+
+O `mcps.py` instala os MCPs do plugin. Ele copia cada servidor para `<pasta pessoal>/mcp/<nome>/` e registra no Claude Code com escopo user. Ele também cria o `.env` que falta, vazio e com permissão `600`. Nunca imprime credenciais.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/setup/mcps.py" checar [nome ...]
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/setup/mcps.py" instalar [--substituir] [nome ...]
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/setup/mcps.py" abrir <nome>
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/setup/mcps.py" testar [nome ...]
+```
+
+Os nomes são `dbeaver-db`, `elasticsearch`, `chatwoot-hubmax` e `chatwoot-appstore`.
+
+1. **Estado.** Rode o `checar` e explique o que falta. A linha `conflito` aponta um MCP de mesmo papel registrado só numa pasta, como o `elasticsearch` do Docker no escopo local. Ele vence o do plugin naquela pasta. Pergunte qual a pessoa quer manter e só remova o outro com o aceite dela (`claude mcp remove elasticsearch -s local`, rodado na pasta).
+2. **Instalar.** Peça o aceite e rode o `instalar` só com os nomes escolhidos. Antes de usar `--substituir` num arquivo `diferente`, mostre a diferença.
+3. **Credenciais.** Rode o `abrir` com o nome do MCP. Ele abre o `.env` no editor da pessoa, e ela preenche sozinha, fora da conversa. Espere o aviso de que salvou.
+4. **Testar.** Rode o `testar` com o nome. Ele faz uma leitura real e devolve uma linha `teste ok` ou `teste erro` com o motivo, sem nenhum dado. Repasse o motivo e volte ao item 3 se for credencial.
+5. Os MCPs novos só aparecem numa sessão nova do Claude Code.
 
 #### Wiki e outras fontes
 
@@ -237,7 +282,7 @@ Feche com um resumo curto:
 
 - quais cópias antigas foram apagadas e quais a pessoa preferiu manter;
 - como ficou o MCP do Jira;
-- quais fontes da investigação ficaram prontas (Docker, `~/.es-mcp.env`, MCP do Elasticsearch, login-paths do MySQL, serviços do PostgreSQL) e quais ficaram para depois;
+- quais fontes da investigação ficaram prontas (Docker, `~/.es-mcp.env`, MCP do Elasticsearch, login-paths do MySQL, serviços do PostgreSQL, MCPs com travas e Chatwoot) e quais ficaram para depois;
 - se o kit de orquestração foi instalado, recusado ou não oferecido e, quando instalado, onde está a cópia do `settings.json` e como desfazer;
 - o que ainda depende dela, como o login no navegador, um MCP com falha ou reabrir o Claude Code;
 - um exemplo de uso para testar, escolhido entre as skills que ficaram instaladas.
@@ -246,6 +291,6 @@ Se algum passo falhou, mostre o erro e diga o que não foi feito. Não descreva 
 
 ## Regras
 
-- **Nada fora do combinado.** O setup só apaga cópias antigas em `agents/` e `skills/` da pasta pessoal e mexe na configuração de MCP do Claude Code. Não instala programas e não mexe nos arquivos do plugin. No passo 6, com o aceite da pessoa, também cria `~/.es-mcp.env` e `~/.pgpass` vazios com permissão `600`, acrescenta blocos ao `~/.pg_service.conf` e registra o MCP `elasticsearch` no escopo local do projeto. O `settings.json`, `rules/` e `hooks/` só são alterados pelo script do kit de orquestração, no passo 7, com aceite próprio. O script deixa uma cópia do `settings.json` ao lado do original, e os hooks, quando rodam, guardam um marcador por sessão em `state/`.
+- **Nada fora do combinado.** O setup só apaga cópias antigas em `agents/` e `skills/` da pasta pessoal e mexe na configuração de MCP do Claude Code. Não instala programas e não mexe nos arquivos do plugin. No passo 6, com o aceite da pessoa, também cria `~/.es-mcp.env` e `~/.pgpass` vazios com permissão `600`, acrescenta blocos ao `~/.pg_service.conf` e registra o MCP `elasticsearch` no escopo local do projeto. Com o aceite, o `mcps.py` também copia os MCPs do plugin para `<pasta pessoal>/mcp/`, cria os `.env` deles vazios com permissão `600` e os registra no escopo user. O `settings.json`, `rules/` e `hooks/` só são alterados pelo script do kit de orquestração, no passo 7, com aceite próprio. O script deixa uma cópia do `settings.json` ao lado do original, e os hooks, quando rodam, guardam um marcador por sessão em `state/`.
 - **Nunca apague nem substitua sem mostrar.** Arquivo diferente só é apagado ou trocado depois de a pessoa ver a diferença e aceitar.
-- **Sem credenciais.** Não peça, não leia e não grave token, senha, API key ou e-mail de ninguém. Do `~/.es-mcp.env`, do `~/.pgpass` e do `~/.mylogin.cnf`, só o `checar.sh` olha, e só para saber se estão preenchidos. Os valores a pessoa digita ou cola sozinha, no editor ou no prompt do terminal. Não rode comandos que imprimam a configuração dos servidores MCP, como `claude mcp get`, porque ela pode conter tokens.
+- **Sem credenciais.** Não peça, não leia e não grave token, senha, API key ou e-mail de ninguém. Do `~/.es-mcp.env`, do `~/.pgpass`, do `~/.mylogin.cnf` e dos `.env` do Chatwoot, só o `checar.sh` e o `mcps.py` olham, e só para saber se estão preenchidos. Os valores a pessoa digita ou cola sozinha, no editor ou no prompt do terminal. Não rode comandos que imprimam a configuração dos servidores MCP, como `claude mcp get`, porque ela pode conter tokens.
