@@ -11,6 +11,8 @@ As ferramentas costumam vir adiadas: carregue com ToolSearch (`select:mcp__elast
 
 ## Regras
 
+A versão combinada pelo time fica na wiki, na página de observabilidade e bancos ("Regras de uso combinadas", na seção do cluster de logs). Abaixo, o resumo que vale em toda consulta. Se os dois divergirem, vale a wiki, e esta skill precisa de correção.
+
 1. **Só leitura.** Use `search`, `esql` e `get_mappings` do `elasticsearch`, e as ferramentas de leitura do `kibana-read`, como `vl_search_saved_objects`, `vl_get_saved_object` e `search_elasticsearch`. Nunca altere documento, índice, template, dashboard, visualização ou data view, nem nada em `.kibana*`. As ferramentas de escrita do Kibana estão bloqueadas por permissão: não procure outro caminho, como `curl` com a chave da pessoa. Se precisar de `curl` para ler, passe o cabeçalho pelo stdin (`-K -`) e nunca ponha a chave na linha de comando nem na saída.
 2. **Janela curta.** Comece em `now-15m`. Uma janela aberta maior, como `now-1h`, `now-24h` ou `now-7d`, só com o aceite da pessoa. Um intervalo fechado, com `gte` e `lte` explícitos, pode rodar se começar nos últimos 3 meses; mais antigo que isso, pergunte. Agregação em janela larga consome CPU de um cluster com milhares de shards e atrapalha os outros times.
 3. **Diga antes o que vai consultar** (índice, janela e filtro) e comece pequeno: `size: 0` para contar, `size` baixo e só os campos necessários para ler.

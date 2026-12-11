@@ -24,7 +24,7 @@ O servidor `mysql-readonly` consulta a réplica de leitura do banco de produçã
 2. **Servidor**, se estiver `faltando`, com `<lancadores>` sendo a pasta que o `lancadores.py checar` informa:
 
    ```bash
-   claude mcp add --scope user mysql-readonly -- bash "<lancadores>/mcp/mysql-readonly.sh"
+   claude mcp add -s local mysql-readonly -- bash "<lancadores>/mcp/mysql-readonly.sh"
    ```
 
 3. **Teste:**

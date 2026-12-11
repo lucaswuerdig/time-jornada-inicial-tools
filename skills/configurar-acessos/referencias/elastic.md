@@ -14,7 +14,7 @@ Os dois leem o endereço do Elasticsearch e a API key do `~/.es-mcp.env`, o mesm
 O passo de investigação de sustentação do `/jornada:setup` também configura um servidor `elasticsearch`, com a mesma imagem e o mesmo `~/.es-mcp.env`. As duas skills dividem o arquivo e o servidor:
 
 - **`mcp elasticsearch setup`:** o servidor foi registrado pelo setup. Vale como pronto: não remova e não adicione de novo. Cuide só do que falta, como o `kibana-read`, as travas e o teste.
-- **O setup registra no escopo local,** que vale só no projeto em que foi rodado. Em outra pasta, o `checar.sh` mostra `mcp elasticsearch faltando`. Ofereça adicionar o daqui no escopo de usuário: usa o mesmo arquivo e a mesma imagem, e no projeto do setup o registro local continua valendo.
+- **O setup registra no escopo local,** como esta skill: vale só no repositório em que foi rodado. Em outro repositório, o `checar.sh` mostra `mcp elasticsearch faltando`. Adicione o daqui no escopo local desse repositório: usa o mesmo arquivo e a mesma imagem, e no repositório do setup o registro dele continua valendo. Escopo de usuário, só se a pessoa pedir.
 - **A receita de chave do setup é diferente da daqui.** A dele serve para o `elasticsearch`, mas não dá acesso ao space do Kibana, e o `chave_elastic.py checar` mostra `kibana space <space> sem-acesso`. Para usar o `kibana-read`, a pessoa cria uma chave com a receita abaixo, que serve para os dois servidores, e grava por cima da anterior no mesmo arquivo.
 
 ## Como é o acesso desde 27/11/2026
@@ -79,8 +79,8 @@ Monte os links com os valores do `enderecos.env` e passe para a pessoa. Quem cri
 1. **Servidores.** Para cada um que estiver `faltando`, com `<lancadores>` sendo a pasta que o `lancadores.py checar` informa. Com `mcp elasticsearch setup`, adicione só o `kibana-read`:
 
    ```bash
-   claude mcp add --scope user elasticsearch -- bash "<lancadores>/mcp/elasticsearch.sh"
-   claude mcp add --scope user kibana-read -- bash "<lancadores>/mcp/kibana-read.sh"
+   claude mcp add -s local elasticsearch -- bash "<lancadores>/mcp/elasticsearch.sh"
+   claude mcp add -s local kibana-read -- bash "<lancadores>/mcp/kibana-read.sh"
    ```
 
 2. **Travas do Kibana.** A chave já é só de leitura, mas o pacote tem ferramentas que criam, alteram e apagam dashboards e chamam qualquer rota da API. As regras de deny bloqueiam essas ferramentas antes de chegar ao Kibana. Mostre o que muda com `python3 "$S/permissoes.py" listar kibana-read` e, com o aceite:

@@ -5,7 +5,7 @@ Este guia explica como dar ao Claude Code os mesmos acessos que o time usa no di
 ## Para começar
 
 1. Instale o plugin `jornada`, como o [README](../README.md#instalação) explica. A `configurar-acessos` e as skills de uso de cada acesso vêm com ele.
-2. Em qualquer pasta, peça ao Claude "configure meus acessos" ou rode `/jornada:configurar-acessos`. Para um acesso só, use `/jornada:configurar-acessos gitlab`, por exemplo.
+2. Na pasta do repositório em que você vai investigar, peça ao Claude "configure meus acessos" ou rode `/jornada:configurar-acessos`. Os servidores de logs e de banco ficam só nesse repositório, porque leem dados de produção; em outro, rode a skill de novo, ou peça para valerem em todos os projetos. Para um acesso só, use `/jornada:configurar-acessos gitlab`, por exemplo.
 3. O Claude mostra o que já está pronto e o que falta, diz o que vai mudar na sua máquina e só segue com o seu aceite.
 4. Ele copia os endereços da wiki do time, que é privada. Para isso, você precisa de acesso à wiki, ou de alguém do time que passe os endereços.
 5. Quando ele pedir, preencha o arquivo de credencial no seu editor. Nos acessos com login pelo navegador, faça o login.

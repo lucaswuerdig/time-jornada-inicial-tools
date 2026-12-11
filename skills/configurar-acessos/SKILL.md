@@ -74,7 +74,7 @@ O script só lê. Ele pode levar alguns segundos, porque o `claude mcp list` ini
 
 Se a pessoa pediu um acesso específico, foque nele. Senão, mostre uma tabela curta com cada acesso, o estado e o que falta, e pergunte quais ela quer. Nem todo mundo precisa de tudo: quem não mexe nos apps Shopify não precisa do `shopify-dev`, por exemplo.
 
-Antes de mudar qualquer coisa, diga onde vai mexer: na configuração de MCP do Claude Code (escopo de usuário), em `~/.config/appmax-mcp/`, no `~/.es-mcp.env`, no `settings.json` e no `~/.ssh/config`. Só siga depois do aceite.
+Antes de mudar qualquer coisa, diga onde vai mexer: na configuração de MCP do Claude Code (escopo local deste repositório, ou de usuário se a pessoa pedir), em `~/.config/appmax-mcp/`, no `~/.es-mcp.env`, no `settings.json` e no `~/.ssh/config`. Só siga depois do aceite.
 
 ### 3. Copie os endereços da wiki
 
@@ -92,11 +92,11 @@ A cópia é da skill e é substituída inteira a cada atualização. Os servidor
 
 Para os servidores MCP, valem estas regras em todas as referências:
 
-- **`faltando`:** adicione com o comando da referência, sempre com `--scope user`, para valer em todos os projetos da pessoa.
+- **`faltando`:** adicione com o comando da referência. O `elasticsearch`, o `kibana-read` e o `mysql-readonly` vão no escopo local (`-s local`), que vale só no repositório em que o Claude Code foi aberto: eles leem logs e banco de produção e não precisam estar em todo projeto. Rode a skill de dentro do repositório em que a pessoa vai investigar. Fora de um repositório git, o escopo local vale só na pasta exata. Em outro repositório, o `checar.sh` volta a mostrar `faltando`, e é o esperado: adicione lá também. Se a pessoa pedir para valer em todos os projetos, troque `-s local` por `-s user`. O `gitlab` e o `shopify-dev-mcp` ficam no escopo de usuário, como nas referências deles, porque não tocam dado de produção.
 - **`setup`:** só no `elasticsearch`, registrado pelo `/jornada:setup`. Também está pronto: não remova e não adicione de novo. Siga para o que falta, como o `kibana-read`, as travas e o teste.
 - **`nosso`:** já está configurado. Não adicione de novo. Se o status mostrar falha, veja [referencias/problemas.md](referencias/problemas.md).
-- **`antigo`:** instale os lançadores, remova o servidor com `claude mcp remove <servidor> -s user` e adicione de novo com o comando da referência. A credencial fica onde está.
-- **`outro`:** existe um servidor com esse nome, por exemplo criado à mão antes desta skill. Não remova nem substitua sem o aceite da pessoa. Diga que ele existe e qual é o status, mas não mostre o comando dele, que pode ter token. Se ela quiser trocar pelo do time, remova com `claude mcp remove <servidor>`; o Claude Code pergunta o escopo quando o nome existe em mais de um. As travas do `settings.json` usam o nome do servidor, então um servidor com outro nome fica sem elas.
+- **`antigo`:** instale os lançadores, remova o servidor com `claude mcp remove <servidor>` e adicione de novo com o comando da referência, no mesmo escopo de antes: a mensagem da remoção diz de qual saiu (`local config` ou `user config`). Se o nome existir em mais de um escopo, o Claude Code não remove e lista os comandos com `-s` de cada um. A credencial fica onde está.
+- **`outro`:** existe um servidor com esse nome, por exemplo criado à mão antes desta skill. Não remova nem substitua sem o aceite da pessoa. Diga que ele existe e qual é o status, mas não mostre o comando dele, que pode ter token. Se ela quiser trocar pelo do time, remova com `claude mcp remove <servidor>`; se o nome existir em mais de um escopo, o Claude Code não remove e lista os comandos com `-s` de cada um. As travas do `settings.json` usam o nome do servidor, então um servidor com outro nome fica sem elas.
 
 ### 5. Teste
 
