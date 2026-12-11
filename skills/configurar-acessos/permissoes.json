@@ -1,0 +1,59 @@
+{
+  "slack": {
+    "motivo": "O conector do Slack tem escopo de escrita e posta em nome da pessoa. Tudo que envia, reage, cria ou altera fica bloqueado; ler continua livre.",
+    "deny": [
+      "mcp__claude_ai_Slack__slack_send_message",
+      "mcp__claude_ai_Slack__slack_send_message_draft",
+      "mcp__claude_ai_Slack__slack_schedule_message",
+      "mcp__claude_ai_Slack__slack_add_reaction",
+      "mcp__claude_ai_Slack__slack_create_canvas",
+      "mcp__claude_ai_Slack__slack_update_canvas",
+      "mcp__claude_ai_Slack__slack_create_conversation",
+      "mcp__claude_ai_Slack__slack_create_list",
+      "mcp__claude_ai_Slack__slack_update_list",
+      "mcp__claude_ai_Slack__slack_add_list_record",
+      "mcp__claude_ai_Slack__slack_update_list_record",
+      "mcp__claude_ai_Slack__slack_add_list_comment",
+      "mcp__claude_ai_Slack__slack_update_list_comment",
+      "mcp__claude_ai_Slack__slack_get_file_upload_url",
+      "mcp__claude_ai_Slack__slack_complete_file_upload"
+    ]
+  },
+  "kibana-read": {
+    "motivo": "O pacote do Kibana não tem modo só leitura e a credencial pessoal pode ter permissão de escrita. Ficam bloqueadas as ferramentas que alteram saved objects (dashboards, visualizações, data views) e a que chama qualquer rota da API.",
+    "deny": [
+      "mcp__kibana-read__vl_create_saved_object",
+      "mcp__kibana-read__vl_update_saved_object",
+      "mcp__kibana-read__vl_bulk_update_saved_objects",
+      "mcp__kibana-read__vl_bulk_delete_saved_objects",
+      "mcp__kibana-read__execute_kb_api"
+    ]
+  },
+  "gitlab": {
+    "motivo": "O MCP oficial do GitLab age como a pessoa. Merge precisa da aprovação humana do fluxo, merge na main publica em homolog e a produção sai de uma release; por isso merge, pipeline, job, commit pela API, fork, configuração de projeto e sessões do Duo ficam bloqueados. Criar ou editar MR, comentar, revisar e mexer em issue pedem confirmação a cada vez.",
+    "deny": [
+      "mcp__gitlab__accept_merge_request",
+      "mcp__gitlab__add_commit",
+      "mcp__gitlab__save_pipeline",
+      "mcp__gitlab__save_pipeline_job",
+      "mcp__gitlab__manage_pipeline",
+      "mcp__gitlab__delete_pipeline",
+      "mcp__gitlab__fork_repository",
+      "mcp__gitlab__save_project",
+      "mcp__gitlab__start_duo_session",
+      "mcp__gitlab__send_duo_session_input",
+      "mcp__gitlab__save_vulnerability",
+      "mcp__gitlab__attach_scan_profile"
+    ],
+    "ask": [
+      "mcp__gitlab__save_merge_request",
+      "mcp__gitlab__save_merge_request_review",
+      "mcp__gitlab__save_note",
+      "mcp__gitlab__apply_suggestion",
+      "mcp__gitlab__add_branch",
+      "mcp__gitlab__save_work_item",
+      "mcp__gitlab__link_work_items",
+      "mcp__gitlab__create_issue"
+    ]
+  }
+}
