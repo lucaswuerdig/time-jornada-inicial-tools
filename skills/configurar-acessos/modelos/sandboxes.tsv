@@ -1,0 +1,5 @@
+# Sandboxes: atalho SSH e IP privado, separados por TAB, um por linha.
+# Os IPs são internos: ficam na wiki do time, e a skill copia de lá para cá.
+# Eles só abrem com a NetBird conectada e mudam quando um ambiente é recriado.
+#
+# O ssh_sandboxes.py gera os atalhos do ~/.ssh/config a partir desta lista.
