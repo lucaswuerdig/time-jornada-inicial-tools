@@ -79,6 +79,7 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 │   ├── plugin.json          o manifesto do plugin jornada
 │   └── marketplace.json     o catálogo do marketplace, que lista o plugin
 ├── agents/
+│   ├── curador-wiki.md
 │   ├── executor.md
 │   ├── pesquisador.md
 │   ├── revisor-de-codigo.md
@@ -87,6 +88,10 @@ Para que quem abrir um repositório do time receba a oferta de instalar o plugin
 ├── skills/
 │   ├── acessar-sandbox/
 │   ├── coding-guidelines/
+│   ├── curar-wiki/
+│   │   ├── SKILL.md
+│   │   ├── pendentes.py
+│   │   └── triar.sh
 │   ├── configurar-acessos/
 │   │   ├── SKILL.md
 │   │   ├── chave_elastic.py   grava e confere o endereço e a API key do Elastic
@@ -147,11 +152,13 @@ O guia do fluxo fica em [docs/fluxo-de-desenvolvimento.md](docs/fluxo-de-desenvo
 | [tlc-spec-lean](skills/tlc-spec-lean/SKILL.md) | Skill | Framework de desenvolvimento spec-driven em três fases: um plano aprovado por uma pessoa, a construção em fatias com um commit cada e uma revisão por um subagente que não escreveu o código. Traz scripts em Python 3 que conferem o plano e a mensagem de commit. De terceiros, em inglês. |
 | [revisar-pr](skills/revisar-pr/SKILL.md) | Skill | Revisa o PR de outra pessoa e entrega um relatório classificado em Blocking, High, Medium e Suggestions, com a regra de quando aprovar e o comentário pronto para o PR. |
 | [security-check](skills/security-check/SKILL.md) | Skill | Checagem de segurança do projeto, de um caminho ou só das mudanças pendentes (`/jornada:security-check diff`): vulnerabilidades, segredos vazados, injeção e problemas de autenticação. |
+| [curar-wiki](skills/curar-wiki/SKILL.md) | Skill | Conduz uma rodada de curadoria da wiki do time (wiki-llm): tria com o agent `curador-wiki` o que foi aprendido no dia a dia (memórias do Claude Code e notas), pede aprovação item a item, confere cada afirmação contra o código, edita o `kb/` e as páginas numa branch nova, passa por revisão independente e só abre o MR com o seu "pode". Traz o `pendentes.py`, que controla o que já foi triado, e o `triar.sh`, que roda só a triagem de forma agendada, sem tocar na wiki. Uso: `/jornada:curar-wiki`. |
 | [coding-guidelines](skills/coding-guidelines/SKILL.md) | Skill | Diretrizes de comportamento para reduzir erros comuns de IA ao escrever código. De terceiros, em inglês. |
 | [varredor](agents/varredor.md) | Agent | Trabalho mecânico com critério objetivo, no Haiku: varrer arquivos, contar, listar, extrair, resumir um log ou um documento longo. Só lê. |
 | [pesquisador](agents/pesquisador.md) | Agent | Pesquisa em código e documentação, no Sonnet: onde algo mora, como um fluxo funciona, onde algo é usado. Só lê. |
 | [executor](agents/executor.md) | Agent | Implementa uma mudança já delimitada, no Sonnet: código, testes, correção de bug com reprodução conhecida. |
 | [revisor](agents/revisor.md) | Agent | Revisa um diff ou um conjunto de arquivos contra os critérios que recebe, no Sonnet. Só lê. É o revisor independente do kit de orquestração. |
+| [curador-wiki](agents/curador-wiki.md) | Agent | Decide o que do trabalho do dia a dia merece entrar na wiki do time, contra critérios fixos: devolve a fila de candidatos em ENTRA, CONFERIR, LACUNA e FORA, para aprovação de uma pessoa, no Sonnet. Só lê. É chamado pela skill `curar-wiki`. |
 | [configurar-acessos](skills/configurar-acessos/SKILL.md) | Skill | Configura, confere e testa os acessos de quem desenvolve: logs de produção (Elasticsearch e Kibana), réplica de leitura do MySQL, GitLab, Slack, Shopify Dev e SSH dos sandboxes. Cada pessoa usa a própria credencial, que o Claude nunca vê, e a skill aplica as travas de só leitura. Os endereços vêm da wiki do time, e não deste repositório, que é público. Divide o `elasticsearch` e o `~/.es-mcp.env` com o `/jornada:setup`. Uso: `/jornada:configurar-acessos` ou `/jornada:configurar-acessos <acesso>`. Guia em [docs/acessos.md](docs/acessos.md). |
 | [consultar-logs](skills/consultar-logs/SKILL.md) | Skill | Regras e receitas para ler os logs de produção pelo Elastic e pelo Kibana: só leitura, janela curta, índices, formato do log e consultas prontas de saúde de deploy. Precisa do acesso configurado: `/jornada:configurar-acessos elastic`. |
 | [consultar-banco](skills/consultar-banco/SKILL.md) | Skill | Regras para consultar a réplica de leitura do MySQL de produção: limite de 40 segundos, filtro por índice, fuso horário, atraso da réplica e atalhos do schema. Precisa do acesso configurado: `/jornada:configurar-acessos mysql`. |
